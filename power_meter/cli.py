@@ -70,14 +70,14 @@ def cmd_discover(args):
 
 def cmd_calibrate(args):
     """Handle the calibrate subcommand."""
-    logger.info("Starting zero calibration...")
-    logger.info("Ensure no signal is applied to the sensor.")
+    interface_filter = args.interface if hasattr(args, 'interface') else 'USB'
 
     try:
-        zero_calibrate_power_meter()
-        logger.info("Calibration completed successfully!")
+        success = zero_calibrate_power_meter(interface_filter=interface_filter)
+        if not success:
+            sys.exit(1)
     except Exception as e:
-        logger.error("Error during calibration: %s", e)
+        logger.error("Unexpected error during calibration: %s", e)
         sys.exit(1)
 
 
@@ -193,11 +193,20 @@ Examples:
         help='Perform zero calibration on power meter',
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
-Example:
-  power_meter calibrate                    # Zero calibrate power meter
+Examples:
+  power_meter calibrate                    # Zero calibrate power meter (USB)
+  power_meter calibrate --interface TCPIP  # Use TCPIP interface
+  power_meter calibrate --interface GPIB   # Use GPIB interface
 
 Note: Ensure no signal is applied to the sensor during calibration.
+      You will be prompted to confirm before calibration starts.
         """
+    )
+    parser_calibrate.add_argument(
+        '--interface',
+        choices=['USB', 'TCPIP', 'GPIB'],
+        default='USB',
+        help='Interface type to scan (default: USB)'
     )
     parser_calibrate.set_defaults(func=cmd_calibrate)
 
