@@ -24,7 +24,7 @@ from power_meter.discover_instruments import (
     is_power_meter,
     get_interface_type,
 )
-from power_meter.zero_power_meter import zero_calibrate_power_meter
+from power_meter.calibrate import zero_calibrate_power_meter
 from power_meter.measure import (
     configure_power_measurement,
     read_power,

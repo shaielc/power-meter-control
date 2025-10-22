@@ -11,7 +11,7 @@ from power_meter.discover_instruments import (
     discover_instruments,
     get_connection_example
 )
-from power_meter.zero_power_meter import zero_calibrate_power_meter
+from power_meter.calibrate import zero_calibrate_power_meter
 from power_meter.measure import measure_once, measure_continuous
 
 logger = logging.getLogger(__name__)
