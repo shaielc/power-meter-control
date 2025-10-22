@@ -2,11 +2,14 @@
 Power measurement module for Keysight power meters.
 """
 
+import logging
 import sys
 import time
 from typing import Optional, Dict
 from power_meter.resource_manager import create_resource_manager
 from power_meter.discover_instruments import discover_instruments
+
+logger = logging.getLogger(__name__)
 
 
 def configure_power_measurement(
@@ -84,14 +87,14 @@ def measure_once(
     devices = discover_instruments(interface_filter=interface_filter)
 
     if not devices:
-        print(f"No power meters found on {interface_filter or 'any'} "
-              "interface", file=sys.stderr)
+        logger.error("No power meters found on %s interface",
+                    interface_filter or 'any')
         sys.exit(1)
 
     if len(devices) > 1:
-        print(f"Found {len(devices)} devices:")
+        logger.info("Found %d devices:", len(devices))
         for i, dev in enumerate(devices, 1):
-            print(f"  {i}. {dev['resource']} - {dev['idn']}")
+            logger.info("  %d. %s - %s", i, dev['resource'], dev['idn'])
         choice = int(input(f"Choose device (1-{len(devices)}): ")) - 1
         device = devices[choice]
     else:
@@ -143,20 +146,20 @@ def measure_continuous(
     devices = discover_instruments(interface_filter=interface_filter)
 
     if not devices:
-        print(f"No power meters found on {interface_filter or 'any'} "
-              "interface", file=sys.stderr)
+        logger.error("No power meters found on %s interface",
+                    interface_filter or 'any')
         sys.exit(1)
 
     if len(devices) > 1:
-        print(f"Found {len(devices)} devices:")
+        logger.info("Found %d devices:", len(devices))
         for i, dev in enumerate(devices, 1):
-            print(f"  {i}. {dev['resource']} - {dev['idn']}")
+            logger.info("  %d. %s - %s", i, dev['resource'], dev['idn'])
         choice = int(input(f"Choose device (1-{len(devices)}): ")) - 1
         device = devices[choice]
     else:
         device = devices[0]
 
-    print(f"Connecting to: {device['resource']}")
+    logger.info("Connecting to: %s", device['resource'])
     inst = rm.open_resource(device['resource'])
 
     # Configure termination
@@ -164,24 +167,26 @@ def measure_continuous(
     inst.read_termination = '\n'
 
     # Configure measurement
-    print(f"Configuring: Range={range_dbm}dBm, Freq={freq_ghz}GHz")
+    logger.info("Configuring: Range=%sdBm, Freq=%sGHz", range_dbm, freq_ghz)
     configure_power_measurement(inst, range_dbm, 1, freq_ghz)
 
-    print("\nMonitoring power (Ctrl+C to stop)...")
-    print("Power (dBm)      Frequency (GHz)")
-    print("-" * 40)
+    logger.info("Monitoring power (Ctrl+C to stop)...")
+    logger.info("Power (dBm)      Frequency (GHz)")
+    logger.info("-" * 40)
 
     try:
         while True:
             power = read_power(inst)
             frequency = read_frequency(inst) / 1e9  # Convert to GHz
 
-            print(f'\r{power:>12.3f}     {frequency:>12.6f}',
-                  end='', flush=True)
+            # Log measurement at INFO level
+            # Use carriage return to overwrite line (won't work well with logging)
+            # So we just log each measurement on a new line
+            logger.info("%12.3f     %12.6f", power, frequency)
 
             time.sleep(interval)
 
     except KeyboardInterrupt:
-        print("\n\nStopped monitoring.")
+        logger.info("Stopped monitoring.")
     finally:
         inst.close()

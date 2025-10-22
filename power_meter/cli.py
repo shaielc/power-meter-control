@@ -4,13 +4,17 @@ Main CLI entry point for Keysight Power Meter utilities.
 """
 
 import argparse
+import logging
 import sys
+from power_meter.logging_config import setup_logging
 from power_meter.discover_instruments import (
     discover_instruments,
     get_connection_example
 )
 from power_meter.zero_power_meter import zero_calibrate_power_meter
 from power_meter.measure import measure_once, measure_continuous
+
+logger = logging.getLogger(__name__)
 
 
 def cmd_discover(args):
@@ -26,12 +30,11 @@ def cmd_discover(args):
 
     # Check for conflicting arguments
     if sum([args.usb_only, args.tcpip_only, args.gpib_only]) > 1:
-        print("Error: Only one interface filter can be specified",
-              file=sys.stderr)
+        logger.error("Only one interface filter can be specified")
         sys.exit(1)
 
     # Discover instruments
-    print("Scanning for instruments...")
+    logger.info("Scanning for instruments...")
     instruments = discover_instruments(
         interface_filter=interface_filter,
         power_meters_only=not args.list_all
@@ -40,41 +43,41 @@ def cmd_discover(args):
     # Display results
     if not instruments:
         if args.list_all:
-            print("No VISA instruments found.")
+            logger.warning("No VISA instruments found.")
         else:
-            print("No power meters found.")
-        print("\nTroubleshooting:")
-        print("  - Ensure instruments are powered on and connected")
-        print("  - Check USB/network cables")
-        print("  - Try --list-all to see all VISA resources")
-        print("  - Verify pyvisa-py is installed: pip install pyvisa-py")
+            logger.warning("No power meters found.")
+        logger.info("Troubleshooting:")
+        logger.info("  - Ensure instruments are powered on and connected")
+        logger.info("  - Check USB/network cables")
+        logger.info("  - Try --list-all to see all VISA resources")
+        logger.info("  - Verify pyvisa-py is installed: pip install pyvisa-py")
         return
 
-    print(f"\nFound {len(instruments)} instrument(s):\n")
+    logger.info("Found %d instrument(s):", len(instruments))
 
     for i, inst in enumerate(instruments, 1):
-        print(f"{i}. {inst['interface']} Interface")
-        print(f"   Resource: {inst['resource']}")
-        print(f"   ID:       {inst['idn']}")
+        logger.info("%d. %s Interface", i, inst['interface'])
+        logger.info("   Resource: %s", inst['resource'])
+        logger.info("   ID:       %s", inst['idn'])
 
-        if args.verbose:
-            print(f"   Example:")
-            print(get_connection_example(inst['interface'],
-                                        inst['resource']))
-
-        print()
+        if args.show_examples:
+            logger.info("   Example:")
+            example = get_connection_example(inst['interface'],
+                                            inst['resource'])
+            for line in example.strip().split('\n'):
+                logger.info("   %s", line)
 
 
 def cmd_calibrate(args):
     """Handle the calibrate subcommand."""
-    print("Starting zero calibration...")
-    print("Ensure no signal is applied to the sensor.\n")
+    logger.info("Starting zero calibration...")
+    logger.info("Ensure no signal is applied to the sensor.")
 
     try:
         zero_calibrate_power_meter()
-        print("\nCalibration completed successfully!")
+        logger.info("Calibration completed successfully!")
     except Exception as e:
-        print(f"\nError during calibration: {e}", file=sys.stderr)
+        logger.error("Error during calibration: %s", e)
         sys.exit(1)
 
 
@@ -112,8 +115,8 @@ def cmd_measure(args):
             range_dbm=range_dbm,
             freq_ghz=freq_ghz
         )
-        print(f"Power:     {result['power']:.3f} dBm")
-        print(f"Frequency: {result['frequency']/1e9:.6f} GHz")
+        logger.info("Power:     %.3f dBm", result['power'])
+        logger.info("Frequency: %.6f GHz", result['frequency']/1e9)
 
 
 def main():
@@ -125,12 +128,20 @@ def main():
         epilog="""
 Examples:
   power_meter discover --usb-only          # Discover USB power meters
-  power_meter discover --verbose           # Show connection examples
+  power_meter discover --show-examples     # Show connection examples
   power_meter calibrate                    # Zero calibrate power meter
   power_meter measure                      # Take single measurement
   power_meter measure --monitor            # Continuous monitoring
   power_meter measure --freq 2.4GHz        # Measure at specific frequency
+  power_meter -v discover                  # Verbose mode (debug logging)
         """
+    )
+
+    # Global verbose flag
+    parser.add_argument(
+        '--verbose', '-v',
+        action='store_true',
+        help='Enable verbose (DEBUG level) logging'
     )
 
     subparsers = parser.add_subparsers(dest='command', help='Subcommands')
@@ -145,7 +156,7 @@ Examples:
   power_meter discover                     # Discover all power meters
   power_meter discover --usb-only          # Only scan USB
   power_meter discover --tcpip-only        # Only scan TCPIP
-  power_meter discover --verbose           # Show connection examples
+  power_meter discover --show-examples     # Show connection examples
   power_meter discover --list-all          # List all VISA resources
         """
     )
@@ -165,9 +176,9 @@ Examples:
         help='Only scan GPIB interfaces'
     )
     parser_discover.add_argument(
-        '--verbose', '-v',
+        '--show-examples',
         action='store_true',
-        help='Show connection examples'
+        help='Show connection examples for each discovered device'
     )
     parser_discover.add_argument(
         '--list-all',
@@ -235,6 +246,9 @@ Examples:
 
     # Parse arguments
     args = parser.parse_args()
+
+    # Setup logging based on verbose flag
+    setup_logging(verbose=args.verbose)
 
     # If no command specified, print help
     if not args.command:

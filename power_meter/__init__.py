@@ -10,8 +10,9 @@ __version__ = "0.1.0"
 try:
     import pyvisa
 except ImportError:
-    import sys
-    print("Error: pyvisa not installed. Install with: pip install pyvisa pyvisa-py", file=sys.stderr)
+    import logging
+    logger = logging.getLogger(__name__)
+    logger.error("pyvisa not installed. Install with: pip install pyvisa pyvisa-py")
     raise
 
 # Import main functions for easier access

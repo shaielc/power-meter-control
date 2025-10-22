@@ -7,10 +7,13 @@ instruments programmatically.
 """
 
 import argparse
+import logging
 import sys
 from typing import List, Dict, Optional
 import pyvisa
 from power_meter.resource_manager import create_resource_manager
+
+logger = logging.getLogger(__name__)
 
 
 def discover_resources(rm: pyvisa.ResourceManager,
@@ -178,6 +181,8 @@ def get_connection_example(interface: str, resource: str) -> str:
 
 def main():
     """Main entry point for CLI usage."""
+    from power_meter.logging_config import setup_logging
+
     parser = argparse.ArgumentParser(
         description='Discover Keysight RF Power Meters on available interfaces',
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -186,7 +191,8 @@ Examples:
   python3 discover_instruments.py                # Discover all instruments
   python3 discover_instruments.py --usb-only     # Only scan USB
   python3 discover_instruments.py --tcpip-only   # Only scan TCPIP
-  python3 discover_instruments.py --verbose      # Show connection examples
+  python3 discover_instruments.py -v             # Enable debug logging
+  python3 discover_instruments.py --show-examples # Show connection examples
         """
     )
 
@@ -197,11 +203,16 @@ Examples:
     parser.add_argument('--gpib-only', action='store_true',
                         help='Only scan GPIB interfaces')
     parser.add_argument('--verbose', '-v', action='store_true',
-                        help='Show connection examples')
+                        help='Enable verbose (DEBUG level) logging')
+    parser.add_argument('--show-examples', action='store_true',
+                        help='Show connection examples for each device')
     parser.add_argument('--list-all', action='store_true',
                         help='List all VISA resources (not just power meters)')
 
     args = parser.parse_args()
+
+    # Setup logging
+    setup_logging(verbose=args.verbose)
 
     # Determine interface filter
     interface_filter = None
@@ -214,11 +225,11 @@ Examples:
 
     # Check for conflicting arguments
     if sum([args.usb_only, args.tcpip_only, args.gpib_only]) > 1:
-        print("Error: Only one interface filter can be specified at a time", file=sys.stderr)
+        logger.error("Only one interface filter can be specified at a time")
         sys.exit(1)
 
     # Discover instruments
-    print("Scanning for instruments...")
+    logger.info("Scanning for instruments...")
     instruments = discover_instruments(
         interface_filter=interface_filter,
         power_meters_only=not args.list_all
@@ -227,28 +238,29 @@ Examples:
     # Display results
     if not instruments:
         if args.list_all:
-            print("No VISA instruments found.")
+            logger.warning("No VISA instruments found.")
         else:
-            print("No power meters found.")
-        print("\nTroubleshooting:")
-        print("  - Ensure instruments are powered on and connected")
-        print("  - Check USB/network cables")
-        print("  - Try --list-all to see all VISA resources")
-        print("  - Verify pyvisa-py is installed: pip install pyvisa-py")
+            logger.warning("No power meters found.")
+        logger.info("Troubleshooting:")
+        logger.info("  - Ensure instruments are powered on and connected")
+        logger.info("  - Check USB/network cables")
+        logger.info("  - Try --list-all to see all VISA resources")
+        logger.info("  - Verify pyvisa-py is installed: pip install pyvisa-py")
         sys.exit(0)
 
-    print(f"\nFound {len(instruments)} instrument(s):\n")
+    logger.info("Found %d instrument(s):", len(instruments))
 
     for i, inst in enumerate(instruments, 1):
-        print(f"{i}. {inst['interface']} Interface")
-        print(f"   Resource: {inst['resource']}")
-        print(f"   ID:       {inst['idn']}")
+        logger.info("%d. %s Interface", i, inst['interface'])
+        logger.info("   Resource: %s", inst['resource'])
+        logger.info("   ID:       %s", inst['idn'])
 
-        if args.verbose:
-            print(f"   Example:")
-            print(get_connection_example(inst['interface'], inst['resource']))
-
-        print()
+        if args.show_examples:
+            logger.info("   Example:")
+            example = get_connection_example(inst['interface'],
+                                            inst['resource'])
+            for line in example.strip().split('\n'):
+                logger.info("   %s", line)
 
 
 if __name__ == '__main__':
