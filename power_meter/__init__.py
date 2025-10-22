@@ -32,6 +32,14 @@ from power_meter.measure import (
     measure_once,
     measure_continuous,
 )
+from power_meter.exceptions import (
+    PowerMeterError,
+    DeviceNotFoundError,
+    DeviceConnectionError,
+    CalibrationError,
+    MeasurementError,
+    DiscoveryError,
+)
 
 __all__ = [
     '__version__',
@@ -47,4 +55,11 @@ __all__ = [
     'read_frequency',
     'measure_once',
     'measure_continuous',
+    # Exceptions
+    'PowerMeterError',
+    'DeviceNotFoundError',
+    'DeviceConnectionError',
+    'CalibrationError',
+    'MeasurementError',
+    'DiscoveryError',
 ]

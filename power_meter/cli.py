@@ -13,6 +13,7 @@ from power_meter.discover_instruments import (
 )
 from power_meter.calibrate import zero_calibrate_power_meter
 from power_meter.measure import measure_once, measure_continuous
+from power_meter.exceptions import PowerMeterError
 
 logger = logging.getLogger(__name__)
 
@@ -71,14 +72,7 @@ def cmd_discover(args):
 def cmd_calibrate(args):
     """Handle the calibrate subcommand."""
     interface_filter = args.interface if hasattr(args, 'interface') else 'USB'
-
-    try:
-        success = zero_calibrate_power_meter(interface_filter=interface_filter)
-        if not success:
-            sys.exit(1)
-    except Exception as e:
-        logger.error("Unexpected error during calibration: %s", e)
-        sys.exit(1)
+    zero_calibrate_power_meter(interface_filter=interface_filter)
 
 
 def cmd_measure(args):
@@ -264,8 +258,24 @@ Examples:
         parser.print_help()
         sys.exit(1)
 
-    # Execute the appropriate function
-    args.func(args)
+    # Execute the appropriate function with error handling
+    try:
+        args.func(args)
+    except PowerMeterError as e:
+        if args.verbose:
+            # Show full traceback in verbose mode
+            logger.exception("Command failed")
+        else:
+            # Just show error message
+            logger.error(str(e))
+        sys.exit(1)
+    except KeyboardInterrupt:
+        logger.info("Interrupted by user")
+        sys.exit(130)
+    except Exception as e:
+        # Unexpected errors - always show traceback
+        logger.exception("Unexpected error occurred")
+        sys.exit(1)
 
 
 if __name__ == '__main__':

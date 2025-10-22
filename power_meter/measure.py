@@ -3,11 +3,11 @@ Power measurement module for Keysight power meters.
 """
 
 import logging
-import sys
 import time
 from typing import Optional, Dict
 from power_meter.resource_manager import create_resource_manager
 from power_meter.discover_instruments import discover_instruments
+from power_meter.exceptions import DeviceNotFoundError, MeasurementError
 
 logger = logging.getLogger(__name__)
 
@@ -82,14 +82,18 @@ def measure_once(
 
     Returns:
         Dictionary with 'power' and 'frequency' keys
+
+    Raises:
+        DeviceNotFoundError: If no devices are found
+        MeasurementError: If measurement fails
     """
     rm = create_resource_manager()
     devices = discover_instruments(interface_filter=interface_filter)
 
     if not devices:
-        logger.error("No power meters found on %s interface",
-                    interface_filter or 'any')
-        sys.exit(1)
+        raise DeviceNotFoundError(
+            f"No power meters found on {interface_filter or 'any'} interface"
+        )
 
     if len(devices) > 1:
         logger.info("Found %d devices:", len(devices))
@@ -139,6 +143,10 @@ def measure_continuous(
         freq_ghz: Frequency in GHz
         interval: Update interval in seconds
 
+    Raises:
+        DeviceNotFoundError: If no devices are found
+        MeasurementError: If measurement fails
+
     Note:
         Press Ctrl+C to stop monitoring
     """
@@ -146,9 +154,9 @@ def measure_continuous(
     devices = discover_instruments(interface_filter=interface_filter)
 
     if not devices:
-        logger.error("No power meters found on %s interface",
-                    interface_filter or 'any')
-        sys.exit(1)
+        raise DeviceNotFoundError(
+            f"No power meters found on {interface_filter or 'any'} interface"
+        )
 
     if len(devices) > 1:
         logger.info("Found %d devices:", len(devices))

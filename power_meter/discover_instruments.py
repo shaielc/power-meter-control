@@ -12,6 +12,7 @@ import sys
 from typing import List, Dict, Optional
 import pyvisa
 from power_meter.resource_manager import create_resource_manager
+from power_meter.exceptions import DiscoveryError, DeviceNotFoundError
 
 logger = logging.getLogger(__name__)
 
@@ -225,8 +226,7 @@ Examples:
 
     # Check for conflicting arguments
     if sum([args.usb_only, args.tcpip_only, args.gpib_only]) > 1:
-        logger.error("Only one interface filter can be specified at a time")
-        sys.exit(1)
+        raise DiscoveryError("Only one interface filter can be specified at a time")
 
     # Discover instruments
     logger.info("Scanning for instruments...")
@@ -246,7 +246,7 @@ Examples:
         logger.info("  - Check USB/network cables")
         logger.info("  - Try --list-all to see all VISA resources")
         logger.info("  - Verify pyvisa-py is installed: pip install pyvisa-py")
-        sys.exit(0)
+        raise DeviceNotFoundError("No devices found")
 
     logger.info("Found %d instrument(s):", len(instruments))
 
@@ -264,4 +264,13 @@ Examples:
 
 
 if __name__ == '__main__':
-    main()
+    from power_meter.exceptions import PowerMeterError
+    try:
+        main()
+    except PowerMeterError as e:
+        # For standalone script, show error and exit
+        logger.error(str(e))
+        sys.exit(1)
+    except KeyboardInterrupt:
+        logger.info("Interrupted by user")
+        sys.exit(130)

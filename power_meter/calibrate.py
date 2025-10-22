@@ -1,6 +1,11 @@
 import logging
 from power_meter.resource_manager import create_resource_manager
 from power_meter.discover_instruments import discover_instruments
+from power_meter.exceptions import (
+    DeviceNotFoundError,
+    DeviceConnectionError,
+    CalibrationError
+)
 
 logger = logging.getLogger(__name__)
 
@@ -44,15 +49,17 @@ def prompt_disconnect_signal() -> bool:
 
 def zero_calibrate_power_meter(
     interface_filter: str = 'USB'
-) -> bool:
+) -> None:
     """
     Perform zero calibration on a power meter.
 
     Args:
         interface_filter: Interface type ('USB', 'TCPIP', 'GPIB')
 
-    Returns:
-        True if calibration succeeded, False otherwise
+    Raises:
+        DeviceNotFoundError: If no devices are found
+        DeviceConnectionError: If unable to connect to device
+        CalibrationError: If calibration fails
     """
     logger.info('Starting zero calibration...')
     logger.info('Ensure no signal is applied to the sensor.')
@@ -61,8 +68,9 @@ def zero_calibrate_power_meter(
     devices = discover_instruments(interface_filter=interface_filter)
 
     if not devices:
-        logger.error('No power meters found on %s interface', interface_filter)
-        return False
+        raise DeviceNotFoundError(
+            f'No power meters found on {interface_filter} interface'
+        )
 
     # Device selection
     if len(devices) > 1:
@@ -72,12 +80,12 @@ def zero_calibrate_power_meter(
         try:
             choice = int(input(f'Choose device (1-{len(devices)}): ')) - 1
             if choice < 0 or choice >= len(devices):
-                logger.error('Invalid device selection')
-                return False
+                raise DeviceConnectionError('Invalid device selection')
             device = devices[choice]
-        except (ValueError, KeyboardInterrupt):
-            logger.error('Invalid input or cancelled')
-            return False
+        except ValueError:
+            raise DeviceConnectionError('Invalid input')
+        except KeyboardInterrupt:
+            raise DeviceConnectionError('Device selection cancelled by user')
     else:
         device = devices[0]
         logger.info('Found device: %s', device['resource'])
@@ -87,8 +95,7 @@ def zero_calibrate_power_meter(
     try:
         inst = rm.open_resource(device['resource'])
     except Exception as e:
-        logger.error('Failed to connect to device: %s', e)
-        return False
+        raise DeviceConnectionError(f'Failed to connect to device: {e}') from e
 
     # Configure termination
     inst.write_termination = '\n'
@@ -99,9 +106,8 @@ def zero_calibrate_power_meter(
         idn = inst.query('*IDN?')
         logger.info('Instrument: %s', idn.strip())
     except Exception as e:
-        logger.error('Failed to query instrument: %s', e)
         inst.close()
-        return False
+        raise DeviceConnectionError(f'Failed to query instrument: {e}') from e
 
     # Pre-calibration checks
     logger.debug('Performing pre-calibration checks...')
@@ -122,7 +128,7 @@ def zero_calibrate_power_meter(
     # Prompt to disconnect signal
     if not prompt_disconnect_signal():
         inst.close()
-        return False
+        raise CalibrationError('Calibration cancelled by user')
 
     # Perform calibration
     logger.info('Performing zero calibration...')
@@ -137,9 +143,7 @@ def zero_calibrate_power_meter(
 
         inst.close()
         logger.info('Calibration completed successfully!')
-        return True
 
     except Exception as e:
-        logger.error('Calibration failed: %s', e)
         inst.close()
-        return False
+        raise CalibrationError(f'Calibration failed: {e}') from e
