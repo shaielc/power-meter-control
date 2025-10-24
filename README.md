@@ -1,6 +1,6 @@
-# Keysight Power Meter Utilities
+# Power Meter Utilities
 
-Python utilities for discovering and controlling Keysight RF Power Meters via
+Python utilities for discovering and controlling RF Power Meters via
 VISA (USB, TCPIP, GPIB).
 
 ## Features
@@ -20,30 +20,15 @@ This project requires the following Python packages:
 - **pyvisa-py** - Pure Python backend for VISA (no NI-VISA installation needed)
 
 ## Installation
-
-### Option 1: Install from Source (Recommended)
-
-Clone the repository and install in development mode:
+Simply run:
 
 ```bash
-cd keysight/power-meter
-pip install -e .
-```
-
-This will install the package along with its dependencies (pyvisa, pyvisa-py)
-and create the `power_meter` command-line tool.
-
-### Option 2: Install Dependencies Only
-
-If you just want to run the scripts without installing:
-
-```bash
-pip install pyvisa pyvisa-py
+pip install git+https://github.com/shaielc/power-meter-control.git
 ```
 
 ### Linux USB Permissions Setup
 
-For USB communication with Keysight U2000 series power meters on Linux, you
+For example: Using USB communication with Keysight U2000 series power meters on Linux, you
 need to add a udev rule to allow non-root users to access the device.
 
 1. Create the udev rule file:
@@ -117,7 +102,7 @@ The GUI will automatically open in your default web browser at `http://localhost
   - Export measurements to CSV
   - Clear measurement history
 
-### GUI Screenshot
+### GUI Illustration
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
