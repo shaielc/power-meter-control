@@ -7,6 +7,8 @@ VISA (USB, TCPIP, GPIB).
 
 - Automatic discovery of power meters on USB, TCPIP, and GPIB interfaces
 - Power meter calibration and zeroing utilities
+- Real-time power measurement with graphing
+- **Optional web-based GUI** with interactive plots (Streamlit + Plotly)
 - Pure Python implementation using pyvisa-py (no NI-VISA required)
 - Can be used as CLI tools or imported as Python modules
 
@@ -69,11 +71,81 @@ sudo udevadm trigger
 sudo chmod 666 /dev/bus/usb/*/[device_number]
 ```
 
+## Graphical User Interface (Optional)
+
+A modern web-based GUI is available for interactive power meter control and real-time graphing.
+
+### Installation
+
+Install with GUI support:
+
+```bash
+pip install -e .[gui]
+```
+
+This installs additional dependencies: `streamlit`, `plotly`, and `pandas`.
+
+### Launching the GUI
+
+```bash
+power_meter gui
+```
+
+The GUI will automatically open in your default web browser at `http://localhost:8501`.
+
+### GUI Features
+
+- **Device Management**
+  - Scan for devices on USB/TCPIP/GPIB interfaces
+  - Select and connect to power meters
+  - View device information
+
+- **Measurement Controls**
+  - Set measurement frequency (with presets: 1.5, 2.4, 5.8 GHz)
+  - Configure expected power range (-50 to +20 dBm)
+  - Zero calibration with guided prompts
+  - Start/stop continuous monitoring
+
+- **Real-time Graphing**
+  - Interactive Plotly charts with zoom/pan
+  - Live power vs time display
+  - Configurable update interval (0.1 - 5.0 seconds)
+  - Adjustable history length (10 - 1000 samples)
+
+- **Data Analysis**
+  - Statistics: Min, Max, Average, Standard Deviation
+  - Export measurements to CSV
+  - Clear measurement history
+
+### GUI Screenshot
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│  📡 Power Meter Control                                     │
+├──────────────────┬──────────────────────────────────────────┤
+│  🔌 Device       │  📊 Measurements                         │
+│  ┌────────────┐  │  ┌────────────────────────────────────┐ │
+│  │USB    [▼]  │  │  │   Power vs Time                    │ │
+│  │[🔍 Scan]   │  │  │  0                                  │ │
+│  └────────────┘  │  │-10  ╱───╲                          │ │
+│  ✓ Connected     │  │-20 ╱     ╲─╮                       │ │
+│                  │  │-30╯         ╲──                    │ │
+│  🎛️ Controls    │  └────────────────────────────────────┘ │
+│  Freq: 2.400 GHz │  Current: -23.45 dBm | Freq: 2.400 GHz│
+│  Range: -24 dBm  │  Min: -25.1 | Max: -21.3 | Avg: -23.4 │
+│  [⚡ Apply]      │  [▶️ Start] [🗑️ Clear] [💾 Export]    │
+│  [🔧 Calibrate]  │                                         │
+└──────────────────┴──────────────────────────────────────────┘
+```
+
 ## Quick Start
 
 After installation, you can use the unified `power_meter` command:
 
 ```bash
+# Launch graphical interface (recommended for beginners)
+power_meter gui
+
 # Discover power meters
 power_meter discover --usb-only
 

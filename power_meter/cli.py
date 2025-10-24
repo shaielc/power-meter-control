@@ -113,6 +113,40 @@ def cmd_measure(args):
         logger.info("Frequency: %.6f GHz", result['frequency']/1e9)
 
 
+def cmd_gui(args):
+    """Launch the Streamlit GUI."""
+    try:
+        import streamlit.web.cli as stcli
+        import os
+
+        # Get path to gui.py
+        gui_path = os.path.join(
+            os.path.dirname(__file__),
+            'gui.py'
+        )
+
+        # Check if GUI file exists
+        if not os.path.exists(gui_path):
+            logger.error("GUI module not found at: %s", gui_path)
+            sys.exit(1)
+
+        logger.info("Launching Streamlit GUI...")
+        logger.info("The GUI will open in your default web browser")
+
+        # Launch streamlit
+        sys.argv = ["streamlit", "run", gui_path, "--server.headless=true"]
+        sys.exit(stcli.main())
+
+    except ImportError as e:
+        logger.error("Streamlit not installed.")
+        logger.error("Install GUI dependencies with: pip install power-meter[gui]")
+        logger.error("Or: pip install streamlit plotly pandas")
+        sys.exit(1)
+    except Exception as e:
+        logger.error("Failed to launch GUI: %s", e)
+        sys.exit(1)
+
+
 def main():
     """Main CLI entry point."""
     parser = argparse.ArgumentParser(
@@ -127,6 +161,7 @@ Examples:
   power_meter measure                      # Take single measurement
   power_meter measure --monitor            # Continuous monitoring
   power_meter measure --freq 2.4GHz        # Measure at specific frequency
+  power_meter gui                          # Launch graphical interface
   power_meter -v discover                  # Verbose mode (debug logging)
         """
     )
@@ -246,6 +281,21 @@ Examples:
         help='Update interval in seconds for monitor mode (default: 0.1)'
     )
     parser_measure.set_defaults(func=cmd_measure)
+
+    # GUI subcommand
+    parser_gui = subparsers.add_parser(
+        'gui',
+        help='Launch graphical user interface',
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="""
+Example:
+  power_meter gui                          # Launch GUI in browser
+
+Note: Requires GUI dependencies. Install with: pip install power-meter[gui]
+      The GUI will open in your default web browser at http://localhost:8501
+        """
+    )
+    parser_gui.set_defaults(func=cmd_gui)
 
     # Parse arguments
     args = parser.parse_args()

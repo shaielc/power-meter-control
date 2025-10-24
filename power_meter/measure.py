@@ -37,6 +37,7 @@ def configure_power_measurement(
 
     # Enable continuous measurement
     inst.write('INIT:CONT 1')
+    logger.info(f'Applied Freq: {inst.query("FREQ?")}')
 
 
 def read_power(inst) -> float:
